@@ -302,7 +302,9 @@ internal sealed class DesktopHost
     {
         try
         {
-            _wallpaper?.SetPaused(DesktopLayer.IsPrimaryCovered());
+            bool covered = DesktopLayer.IsPrimaryCovered();
+            _wallpaper?.SetPaused(covered);
+            Efficiency.Set(covered); // Effizienzmodus, solange ein Spiel den Bildschirm verdeckt
             foreach (var (window, monitor) in _extra)
                 window.SetPaused(DesktopLayer.IsMonitorCovered(monitor.Handle, monitor.Bounds));
         }
