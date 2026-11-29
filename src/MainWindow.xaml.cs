@@ -521,6 +521,10 @@ public partial class MainWindow : Window
                     Dispatcher.BeginInvoke(OpenSettingsWindow);
                     handled = true;
                     break;
+                case OpenPlayerMessage: // "TaskDock.exe --open-player" – wie Klick auf Titel/Cover im Dock
+                    Dispatcher.BeginInvoke(MediaService.Instance.OpenSourceApp);
+                    handled = true;
+                    break;
                 case Win32.WM_WINDOWPOSCHANGED: _appBar?.NotifyWindowPosChanged(); break;
                 case Win32.WM_ACTIVATE: _appBar?.NotifyActivate(); break;
                 case Win32.WM_DISPLAYCHANGE:
@@ -1274,6 +1278,8 @@ public partial class MainWindow : Window
     private const int SearchHotkeyId = 0x5444; // "TD"
     /// <summary>Nachricht an das laufende Dock: Einstellungen öffnen (von "TaskDock.exe --settings").</summary>
     public const int OpenSettingsMessage = 0x8000 + 0x54; // WM_APP + 0x54
+    /// <summary>Nachricht an das laufende Dock: Musik-App öffnen und maximieren (von "TaskDock.exe --open-player").</summary>
+    public const int OpenPlayerMessage = 0x8000 + 0x55;
     private Search.SearchWindow? _search;
     private SettingsWindow? _settingsWindow;
     private string? _activeHotkey;

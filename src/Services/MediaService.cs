@@ -284,27 +284,73 @@ internal sealed class MediaService
     /// <summary>
     /// Holt die App, die gerade spielt, nach vorne – oder öffnet sie (Spotify sitzt oft nur im Infobereich).
     /// </summary>
-    public void OpenSourceApp()
+    public async void OpenSourceApp()
     {
         var aumid = SourceApp;
         try
         {
-            foreach (var w in WindowEnumerator.GetTaskbarWindows())
+            // Fenster vorhanden (auch minimiert) → maximiert nach vorne holen
+            var window = FindPlayerWindow();
+            if (window != IntPtr.Zero && Native.Win32.IsWindowVisible(window))
             {
-                var exe = w.ExePath != null ? Path.GetFileName(w.ExePath) : "";
-                bool match = (!string.IsNullOrEmpty(aumid) && string.Equals(w.Aumid, aumid, StringComparison.OrdinalIgnoreCase))
-                             || (!string.IsNullOrEmpty(exe) && string.Equals(exe, aumid, StringComparison.OrdinalIgnoreCase))
-                             || (IsSpotify && exe.Contains("spotify", StringComparison.OrdinalIgnoreCase));
-                if (!match) continue;
-                AppLauncher.Activate(w.Hwnd);
+                ShowMaximized(window);
                 return;
             }
-            // Kein Fenster offen: über die App-ID starten (holt eine laufende Instanz nach vorne)
+            // Nur im Infobereich oder noch nicht gestartet: über die App-ID öffnen (holt eine laufende
+            // Instanz nach vorne) und maximieren, sobald das Fenster da ist
             if (aumid.Contains('!')) AppLauncher.Launch(@"shell:AppsFolder\" + aumid, null, null);
-            else if (IsSpotify) AppLauncher.Launch("spotify:", null, null);
-            else if (!string.IsNullOrEmpty(aumid)) AppLauncher.Launch(@"shell:AppsFolder\" + aumid, null, null);
+            else if (IsSpotify || string.IsNullOrEmpty(aumid)) AppLauncher.Launch("spotify:", null, null);
+            else AppLauncher.Launch(@"shell:AppsFolder\" + aumid, null, null);
+            for (int i = 0; i < 60; i++)
+            {
+                await Task.Delay(250);
+                window = FindPlayerWindow();
+                if (window == IntPtr.Zero || !Native.Win32.IsWindowVisible(window)) continue;
+                await Task.Delay(300); // App ihr Fenster fertig aufbauen lassen
+                ShowMaximized(window);
+                return;
+            }
         }
         catch (Exception ex) { Log.Error("Musik-App öffnen", ex); }
+    }
+
+    /// <summary>Maximieren (auch aus dem minimierten Zustand) und in den Vordergrund holen.</summary>
+    private static void ShowMaximized(IntPtr hwnd)
+    {
+        Native.Win32.ShowWindow(hwnd, 3 /*SW_MAXIMIZE*/);
+        AppLauncher.Activate(hwnd);
+    }
+
+    /// <summary>
+    /// Hauptfenster der spielenden App – bei Spotify auch, wenn es minimiert oder im Infobereich versteckt ist
+    /// (dann taucht es in der normalen Fensterliste nicht auf).
+    /// </summary>
+    private IntPtr FindPlayerWindow()
+    {
+        var aumid = SourceApp;
+        if (IsSpotify || string.IsNullOrEmpty(aumid))
+        {
+            var pids = System.Diagnostics.Process.GetProcessesByName("Spotify").Select(p => { using (p) return (uint)p.Id; }).ToHashSet();
+            if (pids.Count == 0) return IntPtr.Zero;
+            IntPtr best = IntPtr.Zero;
+            Native.Win32.EnumWindows((h, _) =>
+            {
+                Native.Win32.GetWindowThreadProcessId(h, out uint pid);
+                if (!pids.Contains(pid) || Native.Win32.GetWindow(h, Native.Win32.GW_OWNER) != IntPtr.Zero) return true;
+                if (!Native.Win32.GetClassName(h).StartsWith("Chrome_WidgetWin", StringComparison.Ordinal)) return true;
+                if (Native.Win32.GetWindowTitle(h).Length == 0) return true;
+                if (best == IntPtr.Zero || (Native.Win32.IsWindowVisible(h) && !Native.Win32.IsWindowVisible(best))) best = h;
+                return true;
+            }, IntPtr.Zero);
+            return best;
+        }
+        foreach (var w in WindowEnumerator.GetTaskbarWindows())
+        {
+            var exe = w.ExePath != null ? Path.GetFileName(w.ExePath) : "";
+            if (string.Equals(w.Aumid, aumid, StringComparison.OrdinalIgnoreCase) || string.Equals(exe, aumid, StringComparison.OrdinalIgnoreCase))
+                return w.Hwnd;
+        }
+        return IntPtr.Zero;
     }
 
     public async void PlayPause()

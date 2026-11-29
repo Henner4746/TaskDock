@@ -90,15 +90,16 @@ public partial class App : Application
             Shutdown();
             return;
         }
-        if (args.Contains("--settings"))
+        if (args.Contains("--settings") || args.Contains("--open-player"))
         {
-            // Einstellungen im laufenden Dock öffnen
+            // Einstellungen bzw. Musik-App im laufenden Dock öffnen
             var dock = Win32.FindWindow(null, TaskDock.MainWindow.WindowTitle);
             if (dock != IntPtr.Zero)
             {
                 Win32.GetWindowThreadProcessId(dock, out uint pid);
                 AllowSetForegroundWindow(pid);
-                Win32.PostMessage(dock, (uint)TaskDock.MainWindow.OpenSettingsMessage, IntPtr.Zero, IntPtr.Zero);
+                int message = args.Contains("--settings") ? TaskDock.MainWindow.OpenSettingsMessage : TaskDock.MainWindow.OpenPlayerMessage;
+                Win32.PostMessage(dock, (uint)message, IntPtr.Zero, IntPtr.Zero);
             }
             Shutdown();
             return;
