@@ -4,9 +4,14 @@ Ein schwebendes Dock für Windows 11, das die Taskleiste ersetzt. Es zeigt deine
 Claude-Status, Musik, Fokus-Timer, Wetter, CPU/RAM/GPU, Bluetooth, Lautstärkemixer, Infobereich, Netzwerk/Akku und die Uhr.
 Dazu ein Live-Desktop mit musikreaktivem Hintergrund, Songtexten und Widgets.
 
+## Herunterladen
+
+Die fertige `TaskDock.exe` gibt es unter [Releases](https://github.com/thegentlecraftertv-blip/TaskDock/releases/latest)
+(Windows 11, 64 Bit, keine Installation nötig). Neue Versionen installiert TaskDock danach selbst (Knopf „Update“ im Dock).
+
 ## Starten
 
-`App\TaskDock.exe` doppelklicken. Das Dock legt sich an den unteren Rand und blendet die Windows-Taskleiste aus.
+`TaskDock.exe` (bzw. `App\TaskDock.exe`) doppelklicken. Das Dock legt sich an den unteren Rand und blendet die Windows-Taskleiste aus.
 Wenn du TaskDock beendest, ist die normale Taskleiste sofort wieder da. An Windows-Dateien wird nichts verändert.
 
 **Alle Einstellungen:** Rechtsklick auf eine leere Stelle im Dock → **Einstellungen …** (oder in der Suche „Einstellungen“ tippen).
