@@ -517,6 +517,10 @@ public partial class MainWindow : Window
                     OpenSearch();
                     handled = true;
                     break;
+                case OpenSettingsMessage: // "TaskDock.exe --settings"
+                    Dispatcher.BeginInvoke(OpenSettingsWindow);
+                    handled = true;
+                    break;
                 case Win32.WM_WINDOWPOSCHANGED: _appBar?.NotifyWindowPosChanged(); break;
                 case Win32.WM_ACTIVATE: _appBar?.NotifyActivate(); break;
                 case Win32.WM_DISPLAYCHANGE:
@@ -1268,6 +1272,8 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------ Schnellsuche & Einstellungen
 
     private const int SearchHotkeyId = 0x5444; // "TD"
+    /// <summary>Nachricht an das laufende Dock: Einstellungen öffnen (von "TaskDock.exe --settings").</summary>
+    public const int OpenSettingsMessage = 0x8000 + 0x54; // WM_APP + 0x54
     private Search.SearchWindow? _search;
     private SettingsWindow? _settingsWindow;
     private string? _activeHotkey;
@@ -1320,11 +1326,19 @@ public partial class MainWindow : Window
         {
             if (_settingsWindow == null || !_settingsWindow.IsLoaded)
             {
-                _settingsWindow = new SettingsWindow(_settings, this);
-                _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+                var window = new SettingsWindow(_settings, this);
+                window.Closed += (_, _) => { if (ReferenceEquals(_settingsWindow, window)) _settingsWindow = null; };
+                _settingsWindow = window;
                 _settingsWindow.Show();
             }
+            // War es minimiert oder liegt hinter anderen Fenstern: wiederherstellen und nach vorne holen
+            // (das Dock zeigt eigene Fenster nicht als App – sonst käme man an ein minimiertes Fenster nicht mehr heran)
+            if (_settingsWindow.WindowState == WindowState.Minimized) _settingsWindow.WindowState = WindowState.Normal;
+            if (!_settingsWindow.IsVisible) _settingsWindow.Show();
+            _settingsWindow.Topmost = true;
+            _settingsWindow.Topmost = false;
             _settingsWindow.Activate();
+            Win32.SetForegroundWindow(new WindowInteropHelper(_settingsWindow).Handle);
         }
         catch (Exception ex) { Log.Error("Einstellungen öffnen", ex); }
     }

@@ -90,6 +90,19 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        if (args.Contains("--settings"))
+        {
+            // Einstellungen im laufenden Dock öffnen
+            var dock = Win32.FindWindow(null, TaskDock.MainWindow.WindowTitle);
+            if (dock != IntPtr.Zero)
+            {
+                Win32.GetWindowThreadProcessId(dock, out uint pid);
+                AllowSetForegroundWindow(pid);
+                Win32.PostMessage(dock, (uint)TaskDock.MainWindow.OpenSettingsMessage, IntPtr.Zero, IntPtr.Zero);
+            }
+            Shutdown();
+            return;
+        }
         if (args.Contains("--exit"))
         {
             CloseRunningInstance();
@@ -144,6 +157,8 @@ public partial class App : Application
         }
         base.OnExit(e);
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(uint processId);
 
     private static void CloseRunningInstance()
     {
