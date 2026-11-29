@@ -30,7 +30,7 @@ Wenn du TaskDock beendest, ist die normale Taskleiste sofort wieder da. An Windo
 | Musik | Zurück / Play-Pause / Weiter, Fortschrittsbalken (Klick springt im Song) |
 | Fokus-Timer | Klick: Pomodoro-Timer (25/5, 50/10, 15/3), Ring zeigt den Fortschritt, Ton + Hinweis am Ende jeder Phase |
 | Wetter | Klick: Vorhersage für die nächsten Stunden und 7 Tage (Daten von Open-Meteo, kein Konto nötig) |
-| CPU / RAM / GPU | Auslastung; GPU und Grafikspeicher über den NVIDIA-Treiber (andere Karten: nur Auslastung) |
+| CPU / RAM / GPU | Auslastung; GPU und Grafikspeicher über den NVIDIA-Treiber; AMD/Intel über die Windows-Leistungsindikatoren (nur die stärkste Grafikkarte, mit Grafikspeicher, ohne Temperatur) |
 | Bluetooth | Klick: Geräte verbinden/trennen, Bluetooth an/aus |
 | Lautstärke | Klick: Mixer pro App, Ausgabegerät wählen |
 | Infobereich | Symbole von Hintergrund-Apps (Discord, Steam …): Klick, Doppelklick und Rechtsklick wie gewohnt; bei vielen Symbolen Rest hinter dem Pfeil |
