@@ -45,6 +45,8 @@ internal sealed class DesktopHost
         {
             CheckCovered();
             if (++_watchTicks % 20 == 0) ScheduleWallpaperRefresh(); // regelmäßig nachsehen
+            // Explorer blendet die Desktop-Symbole beim Umbau des Desktops manchmal wieder ein
+            if (_settings.HideDesktopIcons && _watchTicks % 3 == 0) ApplyDesktopIcons();
         };
     }
 
@@ -418,10 +420,30 @@ internal sealed class DesktopHost
         if (_snapshot) return;
         var view = FolderView();
         if (view == IntPtr.Zero) return;
-        bool hide = _settings.HideDesktopIcons && !_stopped;
-        if (hide == _iconsHidden && Win32.IsWindowVisible(view) == !hide) return;
-        Win32.ShowWindow(view, hide ? Win32.SW_HIDE : Win32.SW_SHOWNA);
-        _iconsHidden = hide;
+        bool ours = _settings.HideDesktopIcons && !_stopped;
+        bool windowsHides = WindowsHidesIcons();
+        bool visible = Win32.IsWindowVisible(view);
+        if ((ours || windowsHides) && visible)
+        {
+            Win32.ShowWindow(view, Win32.SW_HIDE);
+        }
+        else if (!ours && !windowsHides && _iconsHidden && !visible)
+        {
+            // Nur wieder einblenden, was TaskDock selbst ausgeblendet hat – nie gegen die Windows-Einstellung
+            Win32.ShowWindow(view, Win32.SW_SHOWNA);
+        }
+        _iconsHidden = ours;
+    }
+
+    /// <summary>Windows-Einstellung "Desktopsymbole anzeigen" (Rechtsklick auf den Desktop → Ansicht) ist aus?</summary>
+    private static bool WindowsHidesIcons()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced");
+            return key?.GetValue("HideIcons") is int v && v != 0;
+        }
+        catch { return false; }
     }
 
     private IntPtr FolderView()
@@ -487,8 +509,9 @@ internal sealed class DesktopHost
         _audio.Dispose();
         if (_iconsHidden)
         {
+            // Desktop-Symbole zurück – außer Windows selbst blendet sie aus
             var view = FolderView();
-            if (view != IntPtr.Zero) Win32.ShowWindow(view, Win32.SW_SHOWNA); // Desktop-Symbole zurück
+            if (view != IntPtr.Zero && !WindowsHidesIcons()) Win32.ShowWindow(view, Win32.SW_SHOWNA);
             _iconsHidden = false;
         }
     }
