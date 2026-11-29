@@ -78,6 +78,12 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        if (args.Contains("--update-test"))
+        {
+            Task.Run(() => Updater.VerifyLatestAsync(Updater.DefaultRepo)).GetAwaiter().GetResult();
+            Shutdown();
+            return;
+        }
         if (args.Contains("--settings-test"))
         {
             SelfTest.RunSettings();

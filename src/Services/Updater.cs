@@ -75,6 +75,30 @@ internal sealed class Updater
         }
     }
 
+    /// <summary>Testmodus: neueste Release laden und die Prüfsumme kontrollieren – ohne etwas zu installieren.</summary>
+    public static async Task VerifyLatestAsync(string repo)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(await Http.GetStringAsync($"https://api.github.com/repos/{repo}/releases/latest"));
+            var root = doc.RootElement;
+            string? exe = null, hash = null;
+            foreach (var a in root.GetProperty("assets").EnumerateArray())
+            {
+                var name = a.GetProperty("name").GetString() ?? "";
+                if (name.Equals("TaskDock.exe", StringComparison.OrdinalIgnoreCase)) exe = a.GetProperty("browser_download_url").GetString();
+                if (name.Equals("TaskDock.exe.sha256", StringComparison.OrdinalIgnoreCase)) hash = a.GetProperty("browser_download_url").GetString();
+            }
+            Log.Write($"UPDATE-TEST: Release {root.GetProperty("tag_name").GetString()}, EXE {(exe != null ? "da" : "fehlt")}, Prüfsumme {(hash != null ? "da" : "fehlt")}");
+            if (exe == null || hash == null) return;
+            var bytes = await Http.GetByteArrayAsync(exe);
+            var expected = (await Http.GetStringAsync(hash)).Trim().Split(' ', '\t', '\r', '\n')[0].ToLowerInvariant();
+            var actual = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            Log.Write($"UPDATE-TEST: {bytes.Length / 1048576} MB geladen, Prüfsumme {(expected == actual ? "stimmt" : "FALSCH")}");
+        }
+        catch (Exception ex) { Log.Error("UPDATE-TEST", ex); }
+    }
+
     /// <summary>
     /// Lädt das Update, prüft es und bereitet den Austausch vor. Danach beendet sich TaskDock; ein kleines
     /// Skript wartet, ersetzt die EXE und startet die neue Version.
