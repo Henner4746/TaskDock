@@ -55,6 +55,11 @@ Bildschirm, Uhr) und der Live-Hintergrund (ohne Songtexte). Beides lässt sich i
 
 - **Live-Hintergrund** hinter den Desktop-Icons: Farben aus dem aktuellen Album-Cover, Equalizer im Takt der Musik.
   Der Ton wird nur lokal ausgewertet (WASAPI-Loopback), nichts wird aufgenommen oder gespeichert.
+- **Wallpaper Engine:** Läuft Wallpaper Engine, erkennt TaskDock das von selbst und zeichnet keinen eigenen Hintergrund mehr.
+  Songtexte und Equalizer erscheinen dann auf einem durchsichtigen, klickdurchlässigen Overlay über den Desktop-Icons;
+  hinter den Glas-Widgets wird ein kleines, weichgezeichnetes Abbild des Wallpaper-Engine-Bildes verwendet (nur solange
+  ein Widget Glas zeigt und der Bildschirm nicht von einem Spiel verdeckt ist). Beim Beenden von Wallpaper Engine kommt
+  der TaskDock-Hintergrund zurück.
 - **Songtexte** poppen passend zur Stelle im Song auf (7 Stile, 3 Größen, Timing pro Song einstellbar). Quelle:
   lrclib.net – dafür werden Titel, Interpret, Album und Länge des Songs dorthin geschickt.
 - **Widgets:** große Uhr, Now Playing, Systemmonitor (CPU/RAM/GPU-Verlauf), To-do-Liste. Frei verschiebbar,
