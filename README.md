@@ -110,3 +110,8 @@ Selbsttests: `--settings-test` (Speichern/Laden, kaputte und gesperrte Datei –
 
 Testmodus ohne Eingriff ins System: `TaskDock.exe --snapshot bild.png` zeichnet Dock, Ausklapp-Fenster, Stile, Suche und
 Einstellungen unsichtbar und speichert sie als Bilder. `--preview-test` zeigt die Fenstervorschau mit einem Testfenster.
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE). Du darfst TaskDock frei nutzen, verändern und weitergeben, solange der
+Lizenzhinweis erhalten bleibt.
