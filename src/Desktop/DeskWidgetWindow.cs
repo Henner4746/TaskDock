@@ -360,6 +360,23 @@ internal sealed class DeskWidgetWindow : Window
             size.Items.Add(mi);
         }
         menu.Items.Add(size);
+        if (_content is DeskClock clock)
+        {
+            var design = new MenuItem { Header = "Uhr-Design" };
+            foreach (var (id, name) in DeskClock.Designs)
+            {
+                var designId = id;
+                var mi = new MenuItem { Header = name, IsCheckable = true, IsChecked = clock.Design == id };
+                mi.Click += (_, _) =>
+                {
+                    clock.Design = designId;
+                    _settings.DeskClockDesign = designId;
+                    _settings.Save();
+                };
+                design.Items.Add(mi);
+            }
+            menu.Items.Add(design);
+        }
         menu.Items.Add(new Separator());
         menu.Items.Add(hide);
         menu.Items.Add(reset);

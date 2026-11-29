@@ -1503,6 +1503,15 @@ public partial class MainWindow : Window
             deskStyle.Items.Add(mi);
         }
         desk.Items.Add(deskStyle);
+        var clockDesign = new MenuItem { Header = "Uhr-Design" };
+        foreach (var (designId, designName) in Desktop.DeskClock.Designs)
+        {
+            var did = designId;
+            var mi = Item(designName, () => _desktop?.SetClockDesign(did));
+            mi.IsChecked = (_settings.DeskClockDesign ?? "standard") == did;
+            clockDesign.Items.Add(mi);
+        }
+        desk.Items.Add(clockDesign);
         desk.Items.Add(new Separator());
         desk.Items.Add(Toggle("Equalizer", _settings.ShowEqualizer, v => { _settings.ShowEqualizer = v; _desktop?.ApplyWallpaper(); }));
         desk.Items.Add(Toggle("Desktop-Symbole ausblenden", _settings.HideDesktopIcons, v => { _settings.HideDesktopIcons = v; _desktop?.ApplyWallpaper(); }));
@@ -1646,6 +1655,7 @@ public partial class MainWindow : Window
                 SaveMenuSnapshot(basePath + "-menu.png");
                 _desktop.SaveSnapshots(basePath);
                 await _desktop.SnapshotDeskStylesAsync(basePath);
+                await _desktop.SnapshotClockDesignsAsync(basePath);
                 await _desktop.SnapshotLyricStylesAsync(basePath);
                 await SaveSearchSnapshotsAsync(basePath);
             }

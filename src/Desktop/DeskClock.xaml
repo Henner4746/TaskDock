@@ -1,15 +1,8 @@
 <UserControl x:Class="TaskDock.Desktop.DeskClock"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Inhalt kommt je nach gewähltem Uhr-Design aus dem Code (DeskClock.xaml.cs) -->
     <Border Style="{DynamicResource DeskClockCard}">
-        <StackPanel Background="#01000000">
-            <TextBlock x:Name="Greeting" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource DeskClockText}"
-                       Opacity="0.85"/>
-            <TextBlock FontSize="118" FontFamily="{DynamicResource DeskTimeFont}" FontWeight="{DynamicResource DeskTimeWeight}"
-                       Foreground="{DynamicResource DeskClockText}" Margin="-5,-14,0,-12" Typography.NumeralAlignment="Tabular">
-                <Run x:Name="TimeMain"/><Run x:Name="TimeSuffix" FontSize="36" FontWeight="Normal"/>
-            </TextBlock>
-            <TextBlock x:Name="DateText" FontSize="24" Foreground="{DynamicResource DeskClockText}" Opacity="0.9"/>
-        </StackPanel>
+        <ContentControl x:Name="Host" Background="#01000000" Focusable="False"/>
     </Border>
 </UserControl>

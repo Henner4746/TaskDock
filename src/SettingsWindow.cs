@@ -149,6 +149,8 @@ internal sealed class SettingsWindow : Window
             Toggle("Widget: " + name, null, () => _dock.DesktopHost?.IsWidgetVisible(widgetId) ?? true,
                 v => _dock.DesktopHost?.SetWidgetVisible(widgetId, v));
         }
+        Choice("Uhr-Design", "Auch per Rechtsklick auf die Uhr. Farben und Schrift kommen vom Widget-Stil.", Desktop.DeskClock.Designs,
+            () => _s.DeskClockDesign ?? "standard", id => _dock.DesktopHost?.SetClockDesign(id));
         Choice("Widget-Stil", null, Desktop.DeskThemes.All,
             () => _s.DeskStyle ?? "glass", id => { _s.DeskStyle = id; _s.Save(); _dock.DesktopHost?.ApplyDeskStyle(); });
         Choice("Widget-Größe (alle)", "Einzeln: Rechtsklick aufs Widget → Größe, oder Strg + Mausrad über dem Widget. " +

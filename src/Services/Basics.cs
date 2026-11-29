@@ -145,6 +145,8 @@ public sealed class Settings
     public bool DesktopLyrics { get; set; } = true;
     /// <summary>Stil der Desktop-Widgets (glass, light, neon, minimal, aurora, terminal, pastel, cyber).</summary>
     public string DeskStyle { get; set; } = "glass";
+    /// <summary>Design der großen Desktop-Uhr (standard, analog, flip, wort, ringe, stapel, segment, binaer).</summary>
+    public string DeskClockDesign { get; set; } = "standard";
     public string LyricsStyle { get; set; } = "words";
     public string LyricsSize { get; set; } = "m";
     /// <summary>Schrift der Songtexte ("auto" = passend zum Stil).</summary>

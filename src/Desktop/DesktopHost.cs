@@ -349,7 +349,7 @@ internal sealed class DesktopHost
     {
         FrameworkElement content = id switch
         {
-            "clock" => new DeskClock(),
+            "clock" => new DeskClock { Design = _settings.DeskClockDesign },
             "nowplaying" => new DeskNowPlaying(),
             "monitor" => new DeskMonitor(),
             _ => new DeskTodo(_settings),
@@ -451,6 +451,32 @@ internal sealed class DesktopHost
         var host = _iconHost != IntPtr.Zero ? _iconHost : DesktopLayer.Find().IconHost;
         var defView = Win32.FindWindowEx(host, IntPtr.Zero, "SHELLDLL_DefView", null);
         return defView == IntPtr.Zero ? IntPtr.Zero : Win32.FindWindowEx(defView, IntPtr.Zero, "SysListView32", null);
+    }
+
+    /// <summary>Design der Desktop-Uhr wechseln (sofort sichtbar, wird gespeichert).</summary>
+    public void SetClockDesign(string id)
+    {
+        _settings.DeskClockDesign = id;
+        _settings.Save();
+        foreach (var w in _open.Values)
+            if (w.Content is System.Windows.Controls.Panel root)
+                foreach (var clock in root.Children.OfType<DeskClock>()) clock.Design = id;
+    }
+
+    /// <summary>Testmodus: jedes Uhr-Design im aktuellen Stil als Bild speichern.</summary>
+    public async Task SnapshotClockDesignsAsync(string basePath)
+    {
+        if (!_open.TryGetValue("clock", out var window) || window.Content is not System.Windows.Controls.Panel root) return;
+        var clock = root.Children.OfType<DeskClock>().FirstOrDefault();
+        if (clock == null) return;
+        var original = clock.Design;
+        foreach (var (id, _) in DeskClock.Designs)
+        {
+            clock.Design = id;
+            await Task.Delay(400);
+            Save(root, $"{basePath}-uhr-{id}.png", 1);
+        }
+        clock.Design = original;
     }
 
     /// <summary>Alle Widgets auf eine Größe setzen (einzeln: Rechtsklick oder Strg + Mausrad).</summary>
