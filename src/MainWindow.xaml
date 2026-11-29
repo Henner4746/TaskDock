@@ -1,0 +1,137 @@
+﻿<Window x:Class="TaskDock.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:w="clr-namespace:TaskDock.Widgets"
+        Title="TaskDock-Dock-Window"
+        Width="1280" Height="68" Left="0" Top="0"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
+        WindowStartupLocation="Manual"
+        FontFamily="{StaticResource UiFont}" Foreground="{DynamicResource TextPrimary}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Grid x:Name="RootGrid">
+        <!-- Hintergrund mit Schatten -->
+        <Border x:Name="DockBg" Margin="12,4,12,8" CornerRadius="18" BorderThickness="1">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#F224252C" Offset="0"/>
+                    <GradientStop Color="#F217181D" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#3AFFFFFF" Offset="0"/>
+                    <GradientStop Color="#0FFFFFFF" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270" Opacity="0.45" Color="Black"/>
+            </Border.Effect>
+        </Border>
+
+        <!-- Inhalt -->
+        <Border x:Name="DockContent" Margin="12,4,12,8" Padding="7,0" Background="#01000000"
+                MouseLeftButtonDown="Dock_MouseLeftButtonDown"
+                MouseLeftButtonUp="Dock_MouseLeftButtonUp"
+                MouseRightButtonUp="Dock_MouseRightButtonUp">
+            <DockPanel LastChildFill="True">
+
+                <Button x:Name="StartButton" DockPanel.Dock="Left" Style="{StaticResource AppButton}"
+                        Click="Start_Click" MouseRightButtonUp="Start_MouseRightButtonUp"
+                        ToolTip="Start (Rechtsklick: Schnellmenü)" VerticalAlignment="Center">
+                    <Grid Width="20" Height="20">
+                        <Grid.RowDefinitions>
+                            <RowDefinition/>
+                            <RowDefinition/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                            <ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <Rectangle Grid.Row="0" Grid.Column="0" Margin="0,0,1,1" RadiusX="2" RadiusY="2" Fill="{StaticResource StartTileBrush}"/>
+                        <Rectangle Grid.Row="0" Grid.Column="1" Margin="1,0,0,1" RadiusX="2" RadiusY="2" Fill="{StaticResource StartTileBrush}"/>
+                        <Rectangle Grid.Row="1" Grid.Column="0" Margin="0,1,1,0" RadiusX="2" RadiusY="2" Fill="{StaticResource StartTileBrush}"/>
+                        <Rectangle Grid.Row="1" Grid.Column="1" Margin="1,1,0,0" RadiusX="2" RadiusY="2" Fill="{StaticResource StartTileBrush}"/>
+                    </Grid>
+                </Button>
+
+                <Button x:Name="SearchButton" DockPanel.Dock="Left" Style="{StaticResource AppButton}" Click="Search_Click"
+                        VerticalAlignment="Center" ToolTip="Suchen">
+                    <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="17"/>
+                </Button>
+
+                <Border DockPanel.Dock="Left" Width="1" Height="26" Margin="5,0,6,0" Background="{DynamicResource DockDivider}"
+                        VerticalAlignment="Center"/>
+
+                <StackPanel x:Name="WidgetPanel" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="UpdateButton" Style="{StaticResource CardButton}" Margin="4,0" Visibility="Collapsed"
+                            Click="Update_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xE896;" FontSize="14" Foreground="{DynamicResource Accent}"/>
+                            <TextBlock x:Name="UpdateText" Text="Update" FontSize="12.5" FontWeight="SemiBold" Margin="8,0,0,0"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <w:ClaudeWidget x:Name="ClaudeW" Margin="4,0"/>
+                    <w:MediaWidget x:Name="MediaW" Margin="4,0"/>
+                    <w:FocusWidget x:Name="FocusW" Margin="4,0"/>
+                    <w:WeatherWidget x:Name="WeatherW" Margin="4,0"/>
+                    <w:StatsWidget x:Name="StatsW" Margin="4,0"/>
+                    <Border x:Name="BluetoothParent" Margin="4,0">
+                        <w:BluetoothWidget x:Name="BluetoothW"/>
+                    </Border>
+                    <w:SoundWidget x:Name="SoundW" Margin="4,0"/>
+                    <w:TrayWidget x:Name="TrayW" Margin="4,0"/>
+                    <w:SystemWidget x:Name="SystemW" Margin="4,0"/>
+                    <w:ClockWidget x:Name="ClockW" Margin="4,0,0,0"/>
+                </StackPanel>
+
+                <Grid x:Name="AppsArea" AllowDrop="True" Background="Transparent"
+                      DragOver="Apps_DragOver" Drop="Apps_Drop" DragLeave="Apps_DragLeave">
+                <ScrollViewer x:Name="AppsScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                              Focusable="False" VerticalAlignment="Center" PreviewMouseWheel="AppsScroller_PreviewMouseWheel">
+                    <ItemsControl x:Name="AppsList" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource AppButton}" Click="App_Click"
+                                        MouseRightButtonUp="App_MouseRightButtonUp" MouseUp="App_MouseUp"
+                                        MouseEnter="App_MouseEnter" MouseLeave="App_MouseLeave"
+                                        PreviewMouseLeftButtonDown="App_PreviewDown" PreviewMouseMove="App_PreviewMove"
+                                        PreviewMouseLeftButtonUp="App_PreviewUp" LostMouseCapture="App_LostCapture"
+                                        ToolTip="{Binding ToolTipText}">
+                                    <Grid Width="44" Height="44">
+                                        <Border x:Name="Fallback" Width="28" Height="28" CornerRadius="7" Background="#3A3D46"
+                                                Visibility="Collapsed">
+                                            <TextBlock Text="{Binding Initial}" FontWeight="SemiBold" FontSize="14"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Image Source="{Binding Icon}" Width="28" Height="28"
+                                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Height="3" CornerRadius="1.5"
+                                                Margin="0,0,0,2" Width="{Binding IndicatorWidth}" Background="{Binding IndicatorBrush}"/>
+                                    </Grid>
+                                </Button>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                        <Setter TargetName="Fallback" Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <!-- Markierung beim Ziehen: hier landet das Symbol -->
+                <Canvas x:Name="DropCanvas" IsHitTestVisible="False">
+                    <Border x:Name="DropMarker" Width="3" Height="32" CornerRadius="1.5" Background="{DynamicResource Accent}"
+                            Visibility="Collapsed"/>
+                </Canvas>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

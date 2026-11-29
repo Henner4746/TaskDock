@@ -1,0 +1,9 @@
+# Build-Ausgaben
+src/bin/
+src/obj/
+*.user
+.vs/
+
+# Die fertige EXE kommt als Release auf GitHub, nicht ins Repository
+App/TaskDock.exe
+App/TaskDock.exe.sha256

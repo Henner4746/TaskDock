@@ -1,0 +1,365 @@
+﻿using System.Text.Json;
+using Microsoft.Win32;
+
+namespace TaskDock.Services;
+
+internal static class AppPaths
+{
+    public static string DataDir
+    {
+        get
+        {
+            // TASKDOCK_DATA: eigener Datenordner für Tests (die echten Einstellungen bleiben unberührt)
+            var dir = Environment.GetEnvironmentVariable("TASKDOCK_DATA") is { Length: > 0 } custom
+                ? custom
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TaskDock");
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+    }
+}
+
+/// <summary>Einfaches Protokoll unter %APPDATA%\TaskDock\log.txt.</summary>
+internal static class Log
+{
+    private static readonly object Gate = new();
+    private static readonly List<string> Pending = new();
+
+    /// <summary>
+    /// Schreibt eine Zeile. Hat ein anderes Programm die Datei gerade offen (z. B. ein Editor),
+    /// bleiben die Zeilen im Speicher und werden beim nächsten Mal nachgetragen – statt verloren zu gehen.
+    /// </summary>
+    public static void Write(string message)
+    {
+        lock (Gate)
+        {
+            Pending.Add($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {message}{Environment.NewLine}");
+            if (Pending.Count > 500) Pending.RemoveRange(0, Pending.Count - 500);
+            try
+            {
+                var file = Path.Combine(AppPaths.DataDir, "log.txt");
+                if (File.Exists(file) && new FileInfo(file).Length > 512_000)
+                {
+                    var old = Path.Combine(AppPaths.DataDir, "log.old.txt");
+                    File.Copy(file, old, overwrite: true);
+                    File.Delete(file);
+                }
+                using var fs = new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                using var w = new StreamWriter(fs);
+                foreach (var line in Pending) w.Write(line);
+                Pending.Clear();
+            }
+            catch { }
+        }
+    }
+
+    public static void Error(string context, Exception ex) => Write($"FEHLER {context}: {ex}");
+}
+
+public sealed class DeskPlacement
+{
+    public double? X { get; set; }
+    public double? Y { get; set; }
+    public bool Visible { get; set; } = true;
+    /// <summary>Größe des Widgets (1 = normal).</summary>
+    public double Scale { get; set; } = 1;
+}
+
+public sealed class TodoItem : System.ComponentModel.INotifyPropertyChanged
+{
+    private bool _done;
+    public string Text { get; set; } = "";
+    public bool Done
+    {
+        get => _done;
+        set
+        {
+            _done = value;
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Done)));
+        }
+    }
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+}
+
+public sealed class PinnedApp
+{
+    public string LaunchPath { get; set; } = "";
+    public string? ExePath { get; set; }
+    public string? Aumid { get; set; }
+    public string Name { get; set; } = "";
+}
+
+/// <summary>Einstellungen unter %APPDATA%\TaskDock\settings.json.</summary>
+public sealed class Settings
+{
+    public string Edge { get; set; } = "bottom";
+    /// <summary>Größe des Docks: s, m, l, xl.</summary>
+    public string DockSize { get; set; } = "m";
+    /// <summary>Aussehen des Docks (standard, glass, oled, light, neon, cover).</summary>
+    public string DockStyle { get; set; } = "standard";
+    /// <summary>true = schwebende Leiste mit runden Ecken, false = randlos am Bildschirmrand wie Windows.</summary>
+    public bool DockFloating { get; set; } = true;
+    /// <summary>Dock nur zeigen, wenn die Maus an den Bildschirmrand stößt.</summary>
+    public bool DockAutoHide { get; set; }
+    /// <summary>Desktop-Symbole ausblenden, solange TaskDock läuft.</summary>
+    public bool HideDesktopIcons { get; set; }
+    /// <summary>Equalizer-Balken auf dem Live-Hintergrund.</summary>
+    public bool ShowEqualizer { get; set; } = true;
+    /// <summary>GitHub-Repository für Updates ("besitzer/name"); leer = keine Updates.</summary>
+    public string UpdateRepo
+    {
+        get => string.IsNullOrWhiteSpace(_updateRepo) ? Updater.DefaultRepo : _updateRepo;
+        set => _updateRepo = value;
+    }
+    private string? _updateRepo;
+    /// <summary>Beim Start und alle 6 Stunden nach Updates suchen.</summary>
+    public bool AutoUpdateCheck { get; set; } = true;
+    public bool HideWindowsTaskbar { get; set; } = true;
+    public bool ShowClaude { get; set; } = true;
+    public bool ShowMedia { get; set; } = true;
+    public bool ShowWeather { get; set; } = true;
+    public bool ShowStats { get; set; } = true;
+    public bool ShowSystem { get; set; } = true;
+    public bool ShowBluetooth { get; set; } = true;
+    public bool ShowSound { get; set; } = true;
+    public bool ShowFocus { get; set; } = true;
+    public bool ShowPreviews { get; set; } = true;
+    /// <summary>Eigenes Dock auch auf weiteren Bildschirmen.</summary>
+    public bool SecondaryDocks { get; set; } = true;
+    /// <summary>Live-Hintergrund auch auf weiteren Bildschirmen.</summary>
+    public bool WallpaperAllMonitors { get; set; } = true;
+    /// <summary>Symbole des Infobereichs (Hintergrund-Apps) im Dock.</summary>
+    public bool ShowTray { get; set; } = true;
+    /// <summary>Tastenkürzel der Schnellsuche, z. B. "Alt+Space"; "Aus" = keins.</summary>
+    public string SearchHotkey { get; set; } = "Alt+Space";
+    /// <summary>Wie oft ein Treffer über die Schnellsuche geöffnet wurde (für die Reihenfolge).</summary>
+    public Dictionary<string, int> SearchUsage { get; set; } = new();
+    public int FocusMinutes { get; set; } = 25;
+    public int BreakMinutes { get; set; } = 5;
+    public string? WeatherCity { get; set; }
+    public double? WeatherLat { get; set; }
+    public double? WeatherLon { get; set; }
+    public bool PinsInitialized { get; set; }
+    public int PinImportVersion { get; set; }
+    public bool DesktopWallpaper { get; set; } = true;
+    public bool DesktopLyrics { get; set; } = true;
+    /// <summary>Stil der Desktop-Widgets (glass, light, neon, minimal, aurora, terminal, pastel, cyber).</summary>
+    public string DeskStyle { get; set; } = "glass";
+    public string LyricsStyle { get; set; } = "words";
+    public string LyricsSize { get; set; } = "m";
+    /// <summary>Schrift der Songtexte ("auto" = passend zum Stil).</summary>
+    public string LyricsFont { get; set; } = "auto";
+    /// <summary>Weitere Songtext-Quellen neben LRCLIB mitfragen.</summary>
+    public bool LyricsExtraSources { get; set; } = true;
+    /// <summary>Songtext-Verschiebung in Sekunden pro Song ("interpret|titel"), positiv = später.</summary>
+    public Dictionary<string, double> LyricsOffsets { get; set; } = new();
+    public Dictionary<string, DeskPlacement> DeskWidgets { get; set; } = new();
+    public List<TodoItem> Todos { get; set; } = new();
+    public List<PinnedApp> Pins { get; set; } = new();
+
+    private static string FilePath => Path.Combine(AppPaths.DataDir, "settings.json");
+    private static string BackupPath => Path.Combine(AppPaths.DataDir, "settings.bak.json");
+    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
+    private static readonly object SaveGate = new();
+    private static System.Threading.Timer? _retry;
+    private static string? _unsaved;
+
+    /// <summary>
+    /// Lädt die Einstellungen. Ist die Datei kaputt oder leer (z. B. nach einem harten Neustart mitten im
+    /// Speichern), kommt die Sicherung dran; die kaputte Datei wird zur Untersuchung aufgehoben statt überschrieben.
+    /// </summary>
+    public static Settings Load()
+    {
+        foreach (var path in new[] { FilePath, BackupPath })
+        {
+            try
+            {
+                if (!File.Exists(path)) continue;
+                var text = ReadShared(path);
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    Log.Write($"Einstellungen: {Path.GetFileName(path)} ist leer");
+                    KeepBroken(path);
+                    continue;
+                }
+                var settings = JsonSerializer.Deserialize<Settings>(text, Options);
+                if (settings == null) continue;
+                if (path == BackupPath) Log.Write("Einstellungen aus der Sicherung wiederhergestellt");
+                return settings;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Einstellungen laden " + Path.GetFileName(path), ex);
+                KeepBroken(path);
+            }
+        }
+        return new Settings();
+    }
+
+    private static string ReadShared(string path)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var r = new StreamReader(fs);
+                return r.ReadToEnd();
+            }
+            catch (IOException) when (attempt < 8) { Thread.Sleep(100); }
+        }
+    }
+
+    private static void KeepBroken(string path)
+    {
+        try { File.Copy(path, Path.Combine(AppPaths.DataDir, $"settings.kaputt-{DateTime.Now:yyyyMMdd-HHmmss}.json"), true); }
+        catch { }
+    }
+
+    /// <summary>
+    /// Speichert ausfallsicher: erst in eine temporäre Datei (auf die Platte geschrieben), dann ausgetauscht –
+    /// die vorige Fassung bleibt als settings.bak.json. Ist die Datei gerade gesperrt, wird es kurz darauf wiederholt.
+    /// </summary>
+    /// <summary>Testmodus: nie auf die echten Einstellungen schreiben (sonst überschreibt ein Test die des laufenden Docks).</summary>
+    public static bool ReadOnly { get; set; }
+
+    public void Save()
+    {
+        if (ReadOnly) return;
+        string json;
+        try { json = JsonSerializer.Serialize(this, Options); }
+        catch (Exception ex)
+        {
+            Log.Error("Einstellungen umwandeln", ex);
+            return;
+        }
+        lock (SaveGate)
+        {
+            _unsaved = json;
+            if (TryWrite(json)) _unsaved = null;
+            else _retry ??= new System.Threading.Timer(_ => RetryPending(), null, 2000, 3000);
+        }
+    }
+
+    /// <summary>Beim Beenden/Abmelden: noch nicht geschriebene Einstellungen sicher ablegen.</summary>
+    public static void Flush()
+    {
+        lock (SaveGate)
+        {
+            if (_unsaved != null && TryWrite(_unsaved)) _unsaved = null;
+        }
+    }
+
+    private static void RetryPending()
+    {
+        lock (SaveGate)
+        {
+            if (_unsaved == null || TryWrite(_unsaved))
+            {
+                _unsaved = null;
+                _retry?.Dispose();
+                _retry = null;
+            }
+        }
+    }
+
+    private static bool TryWrite(string json)
+    {
+        var tmp = FilePath + ".tmp";
+        for (int attempt = 0; attempt < 4; attempt++)
+        {
+            try
+            {
+                using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    var bytes = System.Text.Encoding.UTF8.GetBytes(json);
+                    fs.Write(bytes, 0, bytes.Length);
+                    fs.Flush(flushToDisk: true);
+                }
+                if (File.Exists(FilePath)) File.Replace(tmp, FilePath, BackupPath, ignoreMetadataErrors: true);
+                else File.Move(tmp, FilePath);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == 3)
+                {
+                    Log.Write($"Einstellungen gerade gesperrt ({ex.Message.Trim()}) – wird gleich nochmal versucht");
+                    return false;
+                }
+                Thread.Sleep(60);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Einstellungen speichern", ex);
+                return false;
+            }
+        }
+        return false;
+    }
+}
+
+/// <summary>
+/// Autostart mit Windows: Eintrag unter HKCU\…\Run plus Freigabe unter …\Explorer\StartupApproved\Run
+/// (dieselbe Liste wie in Einstellungen → Apps → Autostart). Ohne Freigabe startet Windows den Eintrag nicht.
+/// </summary>
+internal static class Autostart
+{
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    private const string ValueName = "TaskDock";
+    private static readonly byte[] Enabled = { 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+
+    private static string ExePath => Environment.ProcessPath ?? "";
+
+    public static bool IsEnabled()
+    {
+        try
+        {
+            using var run = Registry.CurrentUser.OpenSubKey(RunKey);
+            if (run?.GetValue(ValueName) is not string s || !s.Contains(ExePath, StringComparison.OrdinalIgnoreCase)) return false;
+            using var approved = Registry.CurrentUser.OpenSubKey(ApprovedKey);
+            // Gerade Zahl im ersten Byte = aktiviert, ungerade (z. B. 03) = in den Einstellungen ausgeschaltet
+            return approved?.GetValue(ValueName) is not byte[] b || b.Length == 0 || b[0] % 2 == 0;
+        }
+        catch { return false; }
+    }
+
+    public static void Set(bool enabled)
+    {
+        try
+        {
+            using var run = Registry.CurrentUser.CreateSubKey(RunKey);
+            using var approved = Registry.CurrentUser.CreateSubKey(ApprovedKey);
+            if (enabled)
+            {
+                run.SetValue(ValueName, $"\"{ExePath}\"");
+                approved.SetValue(ValueName, Enabled, RegistryValueKind.Binary);
+            }
+            else
+            {
+                run.DeleteValue(ValueName, false);
+                approved.DeleteValue(ValueName, false);
+            }
+            Log.Write($"Autostart {(enabled ? "an" : "aus")}");
+        }
+        catch (Exception ex) { Log.Error("Autostart", ex); }
+    }
+
+    /// <summary>Beim Start: ist der Autostart an, die Windows-Freigabe ergänzen, falls sie fehlt.</summary>
+    public static void RepairApproval()
+    {
+        try
+        {
+            using var run = Registry.CurrentUser.OpenSubKey(RunKey);
+            if (run?.GetValue(ValueName) is not string s || !s.Contains(ExePath, StringComparison.OrdinalIgnoreCase)) return;
+            using var approved = Registry.CurrentUser.CreateSubKey(ApprovedKey);
+            if (approved.GetValue(ValueName) == null)
+            {
+                approved.SetValue(ValueName, Enabled, RegistryValueKind.Binary);
+                Log.Write("Autostart-Freigabe ergänzt");
+            }
+        }
+        catch (Exception ex) { Log.Error("Autostart-Freigabe", ex); }
+    }
+}

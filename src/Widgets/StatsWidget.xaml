@@ -1,0 +1,56 @@
+﻿<UserControl x:Class="TaskDock.Widgets.StatsWidget"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Style="{StaticResource Card}" Padding="11,0" ToolTipService.Placement="Top">
+        <Grid VerticalAlignment="Center">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="36"/>
+                <ColumnDefinition x:Name="GpuGap" Width="14"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="36"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="CPU" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"
+                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <Border Grid.Column="1" Width="58" Height="5" CornerRadius="2.5" Background="{DynamicResource BarTrack}"
+                    VerticalAlignment="Center">
+                <Border x:Name="CpuFill" HorizontalAlignment="Left" Width="2" CornerRadius="2.5" Background="#3DDC84"/>
+            </Border>
+            <TextBlock x:Name="CpuText" Grid.Column="2" FontSize="11" Text="–" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+
+            <TextBlock Grid.Row="1" Text="RAM" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"
+                       VerticalAlignment="Center" Margin="0,3,8,0"/>
+            <Border Grid.Row="1" Grid.Column="1" Width="58" Height="5" CornerRadius="2.5" Background="{DynamicResource BarTrack}"
+                    VerticalAlignment="Center" Margin="0,3,0,0">
+                <Border x:Name="RamFill" HorizontalAlignment="Left" Width="2" CornerRadius="2.5" Background="#60CDFF"/>
+            </Border>
+            <TextBlock x:Name="RamText" Grid.Row="1" Grid.Column="2" FontSize="11" Text="–" HorizontalAlignment="Right"
+                       VerticalAlignment="Center" Margin="0,3,0,0"/>
+
+            <!-- Grafikkarte (nur wenn lesbar) -->
+            <TextBlock x:Name="GpuLabel" Grid.Column="4" Text="GPU" FontSize="10.5" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <Border x:Name="GpuBar" Grid.Column="5" Width="58" Height="5" CornerRadius="2.5" Background="{DynamicResource BarTrack}"
+                    VerticalAlignment="Center">
+                <Border x:Name="GpuFill" HorizontalAlignment="Left" Width="2" CornerRadius="2.5" Background="#B98CFF"/>
+            </Border>
+            <TextBlock x:Name="GpuText" Grid.Column="6" FontSize="11" Text="–" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+
+            <TextBlock x:Name="VramLabel" Grid.Row="1" Grid.Column="4" Text="VRAM" FontSize="10.5" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,3,8,0"/>
+            <Border x:Name="VramBar" Grid.Row="1" Grid.Column="5" Width="58" Height="5" CornerRadius="2.5"
+                    Background="{DynamicResource BarTrack}" VerticalAlignment="Center" Margin="0,3,0,0">
+                <Border x:Name="VramFill" HorizontalAlignment="Left" Width="2" CornerRadius="2.5" Background="#FF9EC8"/>
+            </Border>
+            <TextBlock x:Name="VramText" Grid.Row="1" Grid.Column="6" FontSize="11" Text="–" HorizontalAlignment="Right"
+                       VerticalAlignment="Center" Margin="0,3,0,0"/>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,0 +1,47 @@
+<UserControl x:Class="TaskDock.Desktop.DeskMonitor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Style="{DynamicResource DeskCard}" Width="420">
+        <StackPanel>
+            <Grid>
+                <TextBlock Text="SYSTEM" Style="{DynamicResource DeskLabel}"/>
+                <TextBlock x:Name="UptimeText" FontSize="11" Foreground="{DynamicResource DeskTextSecondary}" HorizontalAlignment="Right"/>
+            </Grid>
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="1.3*"/>
+                    <ColumnDefinition x:Name="GpuColumn" Width="1.2*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock x:Name="CpuText" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource DeskCpu}" Text="–"
+                               Typography.NumeralAlignment="Tabular"/>
+                    <TextBlock Text="CPU" FontSize="12" Foreground="{DynamicResource DeskTextSecondary}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock x:Name="RamText" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource DeskRam}" Text="–"
+                               Typography.NumeralAlignment="Tabular"/>
+                    <TextBlock x:Name="RamDetail" FontSize="12" Foreground="{DynamicResource DeskTextSecondary}" Text="RAM"
+                               TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <StackPanel x:Name="GpuPanel" Grid.Column="2">
+                    <TextBlock x:Name="GpuText" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource DeskGpu}" Text="–"
+                               Typography.NumeralAlignment="Tabular"/>
+                    <TextBlock x:Name="GpuDetail" FontSize="12" Foreground="{DynamicResource DeskTextSecondary}" Text="GPU"
+                               TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Grid>
+            <Grid x:Name="Graph" Height="92" Margin="0,14,0,0" ClipToBounds="True">
+                <Border BorderBrush="{DynamicResource DeskTrack}" BorderThickness="0,0,0,1" VerticalAlignment="Bottom"/>
+                <Border BorderBrush="{DynamicResource DeskTrack}" BorderThickness="0,1,0,0" VerticalAlignment="Center" Opacity="0.5"/>
+                <Path x:Name="RamArea" Fill="{DynamicResource DeskRamFill}"/>
+                <Path x:Name="CpuArea" Fill="{DynamicResource DeskCpuFill}"/>
+                <Polyline x:Name="RamLine" Stroke="{DynamicResource DeskRam}" StrokeThickness="2" StrokeLineJoin="Round"/>
+                <Polyline x:Name="GpuLine" Stroke="{DynamicResource DeskGpu}" StrokeThickness="2" StrokeLineJoin="Round"
+                          StrokeDashArray="3,1.5"/>
+                <Polyline x:Name="CpuLine" Stroke="{DynamicResource DeskCpu}" StrokeThickness="2" StrokeLineJoin="Round"/>
+            </Grid>
+            <TextBlock Text="letzte 60 Sekunden" FontSize="10.5" Foreground="{DynamicResource DeskTextSecondary}" Margin="0,6,0,0"/>
+        </StackPanel>
+    </Border>
+</UserControl>

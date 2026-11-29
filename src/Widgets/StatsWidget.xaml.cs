@@ -1,0 +1,110 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using TaskDock.Native;
+using TaskDock.Services;
+
+namespace TaskDock.Widgets;
+
+public partial class StatsWidget : UserControl
+{
+    private const double BarWidth = 58;
+    private static readonly Brush Warn = Frozen(0xFF, 0xB9, 0x00);
+    private static readonly Brush Hot = Frozen(0xFF, 0x5F, 0x57);
+    private static readonly Brush CpuNormal = Frozen(0x3D, 0xDC, 0x84);
+    private static readonly Brush RamNormal = Frozen(0x60, 0xCD, 0xFF);
+    private static readonly Brush GpuNormal = Frozen(0xB9, 0x8C, 0xFF);
+    private static readonly Brush VramNormal = Frozen(0xFF, 0x9E, 0xC8);
+
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private long _prevIdle, _prevTotal;
+
+    public StatsWidget()
+    {
+        InitializeComponent();
+        _timer.Tick += (_, _) => Update();
+        Update();
+        _timer.Start();
+    }
+
+    /// <summary>Wenig Platz im Dock: GPU nur noch im Tooltip.</summary>
+    public bool Compact
+    {
+        get => _compact;
+        set
+        {
+            if (_compact == value) return;
+            _compact = value;
+            Update();
+        }
+    }
+    private bool _compact;
+
+    internal string DebugText => $"CPU {CpuText.Text} RAM {RamText.Text} GPU {GpuText.Text} VRAM {VramText.Text}";
+
+    private void Update()
+    {
+        double cpu = 0;
+        if (Win32.GetSystemTimes(out long idle, out long kernel, out long user))
+        {
+            long total = kernel + user; // Kernel-Zeit enthält die Leerlaufzeit
+            long dIdle = idle - _prevIdle, dTotal = total - _prevTotal;
+            _prevIdle = idle;
+            _prevTotal = total;
+            cpu = dTotal > 0 ? Math.Clamp(1.0 - (double)dIdle / dTotal, 0, 1) : 0;
+            SetBar(CpuFill, CpuText, cpu, CpuNormal);
+        }
+
+        string tip = $"Prozessor: {cpu * 100:0} % ausgelastet";
+        var mem = new Win32.MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<Win32.MEMORYSTATUSEX>() };
+        if (Win32.GlobalMemoryStatusEx(ref mem))
+        {
+            double ram = mem.dwMemoryLoad / 100.0;
+            SetBar(RamFill, RamText, ram, RamNormal);
+            double totalGb = mem.ullTotalPhys / 1024.0 / 1024 / 1024;
+            double usedGb = (mem.ullTotalPhys - mem.ullAvailPhys) / 1024.0 / 1024 / 1024;
+            tip += $"\nArbeitsspeicher: {usedGb:0.0} von {totalGb:0.0} GB belegt";
+        }
+
+        var gpu = GpuMonitor.Read();
+        bool showGpu = gpu != null && !_compact;
+        var gpuVis = showGpu ? Visibility.Visible : Visibility.Collapsed;
+        GpuLabel.Visibility = GpuBar.Visibility = GpuText.Visibility = gpuVis;
+        GpuGap.Width = new GridLength(showGpu ? 14 : 0);
+        bool vram = gpu?.VramTotalGb is > 0;
+        VramLabel.Visibility = VramBar.Visibility = VramText.Visibility = vram && showGpu ? Visibility.Visible : Visibility.Collapsed;
+        if (gpu != null)
+        {
+            SetBar(GpuFill, GpuText, gpu.Load, GpuNormal);
+            tip += $"\nGrafikkarte{(gpu.Name != null ? $" ({gpu.Name})" : "")}: {gpu.Load * 100:0} %";
+            if (gpu.TempC is double t) tip += $" · {t:0} °C";
+            if (vram)
+            {
+                SetBar(VramFill, VramText, gpu.VramUsedGb!.Value / gpu.VramTotalGb!.Value, VramNormal);
+                tip += $"\nGrafikspeicher: {gpu.VramUsedGb:0.0} von {gpu.VramTotalGb:0} GB belegt";
+            }
+        }
+        ToolTip = tip;
+    }
+
+    private static void SetBar(Border fill, TextBlock text, double value, Brush normal)
+    {
+        var target = Math.Max(3, value * BarWidth);
+        fill.BeginAnimation(WidthProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(450))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        });
+        fill.Background = value > 0.85 ? Hot : value > 0.65 ? Warn : normal;
+        text.Text = $"{value * 100:0}%";
+    }
+
+    private static Brush Frozen(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+}
