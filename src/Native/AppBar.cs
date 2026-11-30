@@ -70,10 +70,13 @@ internal sealed class AppBar
         // Die ausgeblendete Windows-Taskleiste eines weiteren Bildschirms reserviert ihren Streifen manchmal weiter
         // (48 px) - ABM_QUERYPOS schiebt das Dock dann darueber, und unter dem Dock bleibt ein Spalt. Sie ist
         // unsichtbar, also darf das Dock ihren Platz einnehmen.
-        if (HiddenTaskbarCovers(d.rc, monitor, edge)) d.rc = monitor;
+        bool hiddenTaskbar = HiddenTaskbarCovers(d.rc, monitor, edge);
+        if (hiddenTaskbar) d.rc = monitor;
         Fit(ref d.rc, edge, thickness);
+        var wanted = d.rc;
         SHAppBarMessage(ABM_SETPOS, ref d);
-        return d.rc;
+        // ABM_SETPOS schiebt das Rechteck erneut vor der unsichtbaren Taskleiste weg (Dock nur noch ein schmaler Streifen)
+        return hiddenTaskbar ? wanted : d.rc;
     }
 
     /// <summary>
